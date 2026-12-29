@@ -35,6 +35,18 @@
   }
   .mode-chip[data-mode="cloud"]{background:#dcfce7;color:#15803d;border-color:#86efac}
   .mode-chip[data-mode="cloud-error"]{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
+  /* 仓库数据更新提示条（只提示，不自动覆盖） */
+  .remote-tip{display:none;align-items:center;gap:8px;padding:8px 12px;background:#fef3c7;border-bottom:1px solid #fcd34d;color:#92400e;font-size:12.5px}
+  .remote-tip.show{display:flex}
+  .remote-tip-text{flex:1;min-width:0;line-height:1.35}
+  .remote-tip-go{
+    flex:0 0 auto;height:30px;padding:0 12px;border-radius:8px;border:1px solid #d97706;
+    background:#fff;color:#92400e;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;
+  }
+  .remote-tip-x{
+    flex:0 0 auto;width:30px;height:30px;border:none;background:transparent;color:#92400e;
+    font-size:16px;line-height:1;cursor:pointer;border-radius:8px;font-family:inherit;
+  }
   .detail-bar{display:flex;align-items:center;gap:6px;padding:8px 10px}
   .title-input{
     flex:1;min-width:0;height:44px;border:1px solid transparent;background:#f3f4f6;border-radius:10px;
@@ -179,6 +191,11 @@
     </div>
     <button class="mode-chip" data-mode="local" type="button">本地模式</button>
   </header>
+  <div id="remoteTip" class="remote-tip">
+    <span id="remoteTipText" class="remote-tip-text"></span>
+    <button id="remoteTipLoad" class="remote-tip-go" type="button">加载</button>
+    <button id="remoteTipClose" class="remote-tip-x" type="button" aria-label="忽略">×</button>
+  </div>
   <div class="toolbar">
     <input id="globalSearch" class="input search" type="search" placeholder="搜索年份 / 期数 / 宗地 / 备注">
     <select id="sortSelect" class="input select">
@@ -293,6 +310,9 @@
     objectId: 'shared_materials',  // 记录标识（slot 值，多人共用同一份）
     pollMs: 20000                  // 云端模式下自动拉取他人改动的间隔（毫秒）
   };
+
+  // 仓库中的数据快照（与 index.html 同目录）：本地无缓存时作为基线，有更新时只提示不覆盖
+  const REMOTE_DATA_URL = 'data.json';
 
   const STORAGE_KEY = 'land_material_check_v1';
   const $ = sel => document.querySelector(sel);
@@ -477,9 +497,15 @@
   }
 
   // ---- 本地缓存 ----
+  let localSavedAt = 0;        // 本地缓存最后写入时间
+  let remoteProjects = null;   // 仓库 data.json 中的项目列表
+  let remoteSavedAt = 0;       // 仓库 data.json 的导出时间
+  let remoteDismissedAt = 0;   // 已被用户忽略的远端版本，避免反复打扰
+
   function cacheLocal() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, projects: db.projects }));
+      localSavedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, savedAt: localSavedAt, projects: db.projects }));
     } catch (e) {
       toast('本地缓存写入失败：' + e.message);
     }
@@ -487,13 +513,62 @@
   function loadLocal() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const list = unpackProjects(raw);
+      if (!raw) return false;
+      const obj = JSON.parse(raw);
+      localSavedAt = Number(obj && obj.savedAt) || 0;
+      const list = unpackProjects(obj);
       db.projects = list ? list.map(normProject) : [];
+      return true;
     } catch (e) {
       console.warn('本地数据读取失败：', e);
       db.projects = [];
+      return false;
     }
+  }
+
+  // ---- 仓库快照（只读；用于首次基线与更新提示，绝不静默覆盖本地） ----
+  async function fetchRemote() {
+    try {
+      const res = await fetch(REMOTE_DATA_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return false;
+      const obj = await res.json();
+      const list = unpackProjects(obj);
+      if (!list) return false;
+      remoteProjects = list;
+      remoteSavedAt = Date.parse(obj.exportedAt) || Number(obj.savedAt) || 0;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function fmtTime(ms) {
+    const d = new Date(ms);
+    const p = n => (n < 10 ? '0' + n : '' + n);
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function hideRemoteTip() {
+    $('#remoteTip').classList.remove('show');
+  }
+  // 仓库比本地新时才提示，等用户主动点“加载”
+  function checkRemoteNewer() {
+    if (!remoteProjects) return;
+    if (!remoteSavedAt || remoteSavedAt <= localSavedAt) return;
+    if (remoteDismissedAt === remoteSavedAt) return;
+    $('#remoteTipText').textContent = '仓库数据有更新（' + fmtTime(remoteSavedAt) + ' · ' + remoteProjects.length + ' 个项目），可加载覆盖本地';
+    $('#remoteTip').classList.add('show');
+  }
+  async function loadRemoteFlow() {
+    if (!remoteProjects) return;
+    const ok = await confirmBox('将用仓库 data.json 覆盖本地 ' + db.projects.length + ' 个项目，本地尚未提交的改动会丢失。确定继续？', '加载仓库数据');
+    if (!ok) return;
+    db.projects = remoteProjects.map(normProject);
+    save();
+    hideRemoteTip();
+    ui.pid = null;
+    switchView('list');
+    renderList();
+    window.scrollTo(0, 0);
+    toast('已加载仓库数据（' + db.projects.length + ' 个项目）');
   }
 
   // ---- 统一保存入口（所有 CRUD 都在改动后调用） ----
@@ -516,11 +591,22 @@
     }
   }
 
-  // ---- 初始化：有配置读云端，无配置读本地 ----
+  // ---- 初始化：有配置读云端，无配置走「本地缓存 + 仓库快照基线」 ----
   async function initStore() {
     if (!cloudEnabled()) {
-      loadLocal();
+      const hasLocal = loadLocal();
       setModeUI('local');
+      const hasRemote = await fetchRemote();
+      if (!hasLocal) {
+        // 首次访问 / 清理过缓存 / 换设备：以仓库 data.json 为基线
+        if (hasRemote) {
+          db.projects = remoteProjects.map(normProject);
+          cacheLocal();
+          toast('已加载仓库中的数据');
+        }
+        return;
+      }
+      if (hasRemote) checkRemoteNewer();
       return;
     }
     setModeUI('cloud');
@@ -585,7 +671,7 @@
     } else if (storeMode === 'cloud-error') {
       lines.push('当前云端连接异常：数据暂存于本机浏览器，网络恢复后继续操作会再次尝试同步。');
     } else {
-      lines.push('当前为本地模式：数据只保存在本机浏览器（localStorage），换设备或清理缓存会丢失。');
+      lines.push('当前为本地模式：数据保存在本机浏览器（localStorage）。首次访问会用仓库 data.json 作为基线，之后的改动需「导出 JSON」并提交回仓库才能共享。');
     }
     lines.push('');
     if (cloudEnabled()) {
@@ -1217,8 +1303,8 @@
       exportedAt: new Date().toISOString(),
       projects: db.projects.map(serializeProject)
     };
-    download('材料核对_全部项目_' + today() + '.json', JSON.stringify(data, null, 2));
-    toast('已导出 ' + db.projects.length + ' 个项目');
+    download('data.json', JSON.stringify(data, null, 2));
+    toast('已导出 data.json，提交到仓库根目录即可共享');
   }
   function missingText(p) {
     const lines = [];
@@ -1290,7 +1376,7 @@
     }
     save();
     renderList();
-    toast('已导入 ' + projects.length + ' 个项目');
+    toast('已导入 ' + projects.length + ' 个项目，记得导出并提交 data.json 才会共享');
   }
 
   /* ============================================================
@@ -1435,6 +1521,24 @@
   // 存储模式标识可点击查看说明
   document.querySelectorAll('.mode-chip').forEach(function (el) {
     el.addEventListener('click', modeInfo);
+  });
+  // 仓库更新提示条
+  $('#remoteTipLoad').addEventListener('click', loadRemoteFlow);
+  $('#remoteTipClose').addEventListener('click', function () {
+    remoteDismissedAt = remoteSavedAt;
+    hideRemoteTip();
+  });
+  // 多标签页同步：另一个标签页改了数据，本页跟着更新
+  window.addEventListener('storage', function (e) {
+    if (e.key !== STORAGE_KEY || dialogResolve) return;
+    if (!loadLocal()) return;
+    if (ui.pid) {
+      if (!currentProject()) backToList();
+      else { renderDetailBody(); updateProgressUI(); }
+    } else {
+      renderList();
+    }
+    toast('已同步其他标签页的修改');
   });
 
   (async function bootstrap() {
