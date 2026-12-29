@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<title>土地出让材料核对清单</title>
+<style>
+  /* ============ 基础样式（浅色底 + 蓝色主色，移动优先） ============ */
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:#f2f5fa;color:#1f2937;font-size:15px;line-height:1.5;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  h1{margin:0;font-size:17px;font-weight:600}
+  p{margin:0}
+  button{font-family:inherit}
+  mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
+  .view{display:none}
+  .view.active{display:block}
+
+  /* ============ 顶部栏 ============ */
+  .appbar{background:#2563eb;color:#fff;padding:12px 16px;position:sticky;top:0;z-index:20}
+  .appbar.white{background:#fff;color:#1f2937;border-bottom:1px solid #e5e7eb}
+  .appbar-sub{margin-top:2px;font-size:12px;opacity:.85}
+  .appbar-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .appbar-main{min-width:0}
+
+  /* 存储模式标识（本地 / 云端） */
+  .mode-chip{
+    flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:999px;cursor:pointer;
+    font-family:inherit;font-size:12px;font-weight:600;white-space:nowrap;
+    background:#fef3c7;color:#b45309;border:1px solid #fcd34d;
+  }
+  .mode-chip[data-mode="cloud"]{background:#dcfce7;color:#15803d;border-color:#86efac}
+  .mode-chip[data-mode="cloud-error"]{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
+  .detail-bar{display:flex;align-items:center;gap:6px;padding:8px 10px}
+  .title-input{
+    flex:1;min-width:0;height:44px;border:1px solid transparent;background:#f3f4f6;border-radius:10px;
+    padding:0 12px;font-size:16px;font-weight:600;color:#111827;font-family:inherit;
+  }
+  .title-input:focus{outline:none;background:#fff;border-color:#2563eb}
+
+  /* ============ 按钮 ============ */
+  .btn{
+    min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #d6dde8;background:#fff;color:#1f2937;
+    font-size:14px;cursor:pointer;white-space:nowrap;
+  }
+  .btn:active{opacity:.8}
+  .btn.primary{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}
+  .btn.danger{color:#dc2626;border-color:#f0c7c7}
+  .btn.active{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}
+  .btn.sm{font-size:13px;padding:0 14px}
+  .icon-btn{
+    width:44px;height:44px;flex:0 0 auto;border:none;background:transparent;border-radius:10px;
+    font-size:20px;color:#374151;cursor:pointer;
+  }
+  .icon-btn:active{background:#eef2f7}
+
+  /* ============ 列表页 ============ */
+  .toolbar{display:flex;gap:8px;padding:12px 12px 0}
+  .input{
+    min-height:44px;border:1px solid #d6dde8;border-radius:10px;background:#fff;padding:0 12px;
+    font-size:16px;color:#1f2937;font-family:inherit;
+  }
+  .input:focus{outline:none;border-color:#2563eb}
+  .search{flex:1;min-width:0}
+  .select{flex:0 0 auto;font-size:14px;max-width:150px}
+  .btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px 0}
+  .list-body{padding:10px 12px 28px}
+
+  .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(15,23,42,.07);cursor:pointer}
+  .card:active{background:#f8fafc}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-title{font-size:16px;font-weight:600}
+  .card-meta{font-size:12.5px;color:#6b7280;margin-top:4px}
+  .hits{margin-top:8px;background:#f8fafc;border-radius:8px;padding:6px 8px;font-size:12px;color:#6b7280}
+  .hits .hit{margin:2px 0;word-break:break-word}
+  .card-ops{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;border-top:1px solid #f1f5f9;padding-top:10px}
+
+  /* 进度条 */
+  .bar{height:6px;background:#e8edf5;border-radius:3px;overflow:hidden;margin-top:8px}
+  .bar>i{display:block;height:100%;background:#2563eb;border-radius:3px}
+  .bar.done>i{background:#16a34a}
+
+  /* 徽标 */
+  .badge{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;flex:0 0 auto}
+  .badge.red{background:#fee2e2;color:#dc2626}
+  .badge.green{background:#dcfce7;color:#15803d}
+
+  /* ============ 详情页 ============ */
+  .progress-wrap{padding:10px 14px 0;background:#fff}
+  .progress-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#4b5563}
+  .progress-line #projProgressText{flex:1;min-width:0}
+  .progress-wrap .bar{margin-top:6px}
+  .detail-body{padding:10px 12px 96px}
+  .mat-card{padding:0;overflow:hidden;margin-bottom:10px;cursor:default}
+  .mat-head{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:12px 14px;font-weight:600;font-size:14.5px;background:#f8fafc;border-bottom:1px solid #eef2f7;
+  }
+  .mat-count{font-size:12.5px;color:#2563eb;font-weight:600}
+
+  .row{display:flex;align-items:stretch;gap:4px;padding:0 8px 0 12px;border-bottom:1px solid #f1f5f9}
+  .row:last-child{border-bottom:none}
+  .row>input[type=checkbox]{width:22px;height:22px;margin:12px 6px 0 0;flex:0 0 auto;accent-color:#16a34a}
+  .row-main{flex:1;min-width:0;padding:11px 0}
+  .row-name{font-size:14.5px;word-break:break-word}
+  .row.checked .row-name{color:#16a34a}
+  .row.optional:not(.checked) .row-name{color:#9ca3af}
+  .row-note{font-size:12.5px;color:#ea580c;margin-top:3px;word-break:break-word}
+  .note-btn{
+    flex:0 0 auto;width:44px;align-self:stretch;border:none;background:transparent;color:#c3cad6;
+    font-size:16px;cursor:pointer;border-radius:8px;
+  }
+  .note-btn.has-note{color:#ea580c;background:#fff7ed}
+  .note-btn:active{background:#f1f5f9}
+
+  .plot{background:#fff;border-radius:14px;margin-bottom:10px;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.07)}
+  .plot-head{display:flex;align-items:center;gap:6px;padding:12px 6px 12px 14px;cursor:pointer}
+  .plot-head:active{background:#f8fafc}
+  .plot-arrow{color:#9ca3af;font-size:12px;flex:0 0 auto;width:16px}
+  .plot-title{flex:1;min-width:0}
+  .plot-name{font-size:15px;font-weight:600;word-break:break-word}
+  .plot-meta{font-size:12.5px;color:#6b7280;margin-top:3px}
+  .plot.open .plot-arrow{transform:rotate(90deg)}
+  .plot-ops{display:flex;gap:8px;padding:10px 12px;background:#fafbfd;border-top:1px solid #eef2f7}
+  .plot-ops .btn{flex:1}
+  .empty-line{padding:14px;color:#9ca3af;font-size:13px;text-align:center}
+
+  /* 底部操作栏 */
+  .bottom-bar{
+    position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;z-index:30;
+    padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);
+    border-top:1px solid #e5e7eb;
+  }
+  .bottom-bar .btn{flex:1;min-width:0;padding:0 2px;font-size:12px}
+
+  /* 空状态 */
+  .empty-state{padding:44px 16px;text-align:center;color:#8b95a5;font-size:14px}
+  .empty-state .btn{margin-top:14px}
+
+  /* ============ 弹窗 ============ */
+  #modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+  #modal.show{display:flex}
+  #modalBox{background:#fff;border-radius:14px;width:100%;max-width:420px;max-height:88vh;overflow:auto}
+  .modal-head{font-weight:600;font-size:16px;padding:16px 16px 6px}
+  .modal-content{padding:4px 16px 0}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end;padding:14px 16px 16px;flex-wrap:wrap}
+  .field{display:flex;align-items:center;gap:10px;margin:10px 0}
+  .field label{width:88px;flex:0 0 auto;font-size:13.5px;color:#6b7280}
+  .field .input,.field .select{flex:1;min-width:0}
+  .textarea{
+    width:100%;min-height:86px;border:1px solid #d6dde8;border-radius:10px;padding:10px 12px;
+    font-size:16px;font-family:inherit;color:#1f2937;resize:vertical;
+  }
+  .textarea:focus{outline:none;border-color:#2563eb}
+  .dlg-text{font-size:14px;line-height:1.7;color:#374151}
+  .hint{font-size:12.5px;color:#8b95a5;margin-top:8px;line-height:1.6}
+
+  /* Toast */
+  #toast{
+    position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:200;max-width:80%;
+    background:rgba(17,24,39,.92);color:#fff;font-size:13.5px;padding:9px 14px;border-radius:8px;
+    opacity:0;pointer-events:none;transition:opacity .18s;
+  }
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ==================== 项目列表页 ==================== -->
+<div id="viewList" class="view active">
+  <header class="appbar appbar-row">
+    <div class="appbar-main">
+      <h1>土地出让材料核对清单</h1>
+      <p class="appbar-sub" id="listSummary"></p>
+    </div>
+    <button class="mode-chip" data-mode="local" type="button">本地模式</button>
+  </header>
+  <div class="toolbar">
+    <input id="globalSearch" class="input search" type="search" placeholder="搜索年份 / 期数 / 宗地 / 备注">
+    <select id="sortSelect" class="input select">
+      <option value="yearDesc">年份期数倒序</option>
+      <option value="missingDesc">缺失数降序</option>
+    </select>
+  </div>
+  <div class="btn-grid">
+    <button id="btnNew" class="btn primary">+ 新建项目</button>
+    <button id="btnBatch" class="btn">批量生成</button>
+    <button id="btnImport" class="btn">导入 JSON</button>
+    <button id="btnExportAll" class="btn">导出 JSON</button>
+  </div>
+  <div id="listBody" class="list-body"><div class="empty-state">加载中…</div></div>
+</div>
+
+<!-- ==================== 项目详情页 ==================== -->
+<div id="viewDetail" class="view">
+  <header class="appbar white detail-bar">
+    <button id="btnBack" class="icon-btn" aria-label="返回">←</button>
+    <input id="projNameInput" class="title-input" type="text" placeholder="项目名称">
+    <button id="btnExportOne" class="btn sm">导出</button>
+    <button id="btnProjMenu" class="icon-btn" aria-label="更多">⋯</button>
+  </header>
+  <div class="progress-wrap">
+    <div class="progress-line">
+      <button class="mode-chip" data-mode="local" type="button">本地模式</button>
+      <span id="projProgressText">已核对 0/0</span>
+      <span id="projMissing" class="badge red">缺 0</span>
+    </div>
+    <div class="bar"><i id="projBar" style="width:0%"></i></div>
+  </div>
+  <div class="toolbar">
+    <input id="detailSearch" class="input search" type="search" placeholder="搜索本项目材料 / 备注">
+    <select id="plotSortSelect" class="input select">
+      <option value="name">宗地按名称</option>
+      <option value="missing">宗地缺失优先</option>
+    </select>
+  </div>
+  <div id="detailBody" class="detail-body"></div>
+  <div class="bottom-bar">
+    <button id="btnAddPlot" class="btn">＋ 宗地</button>
+    <button id="btnCheckAll" class="btn">全部勾选</button>
+    <button id="btnClearAll" class="btn">全部清空</button>
+    <button id="btnOnlyMissing" class="btn">仅看缺失项</button>
+  </div>
+</div>
+
+<!-- 隐藏的文件选择框（导入 JSON） -->
+<input id="fileInput" type="file" accept=".json,application/json" style="display:none">
+
+<!-- 弹窗容器 / 提示 -->
+<div id="modal"><div id="modalBox"></div></div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     一、固定材料清单（不可增删、顺序固定）
+     ============================================================ */
+  const PROJECT_MATERIALS = ['审核表（一）', '审核表（二）', '进场登记表'];
+
+  const PLOT_MATERIALS = [
+    { name: '委托书' },
+    { name: '进场登记表' },
+    { name: '出让公告' },
+    { name: '出让须知' },
+    { name: '竞买申请书' },
+    { name: '土地现场勘探声明' },
+    { name: '营业执照' },
+    { name: '法人身份证' },
+    { name: '委托书（如有委托人）', optional: true },
+    { name: '被委托人身份证（如有委托人）', optional: true },
+    { name: '保证金承诺书' },
+    { name: '保证金缴费清单' },
+    { name: '资格确认书' },
+    { name: '企业信用报告' },
+    { name: '信用公示报告' },
+    { name: '报价单' },
+    { name: '成交确认书' },
+    { name: '地址确认书' },
+    { name: '服务费缴费清单' },
+    { name: '服务费缴费发票' },
+    { name: '成交公示' },
+    { name: '领导材料处理签（公告）' },
+    { name: '领导材料处理签（须知）' },
+    { name: '领导材料处理签（成交确认书）' },
+    { name: '领导材料处理签（交易服务费）' },
+    { name: '领导材料处理签（成交公示）' },
+    { name: '土地市场网出让公告截图' },
+    { name: '土地市场网成交公示截图' }
+  ];
+
+  /* ============================================================
+     一·二、存储配置（LeanCloud 开发版）
+     ------------------------------------------------------------
+     留空 = 本地模式（数据只存本机浏览器 localStorage）。
+     填入下面三项后自动切换为云端模式，多人打开同一网址即共用同一份数据：
+       appId      LeanCloud 应用 AppID
+       appKey     LeanCloud 应用 AppKey
+       serverURL  REST API 域名，形如 https://xxxxxxxx.lc-cn-n1-shared.com
+     说明：云端用一条固定记录保存整个项目列表（以 slot = objectId 识别），
+           首次保存会自动创建该 Class 与记录，无需在控制台手工建表。
+     ============================================================ */
+  const CLOUD_CONFIG = {
+    appId: '',                     // TODO: 填入 LeanCloud AppID
+    appKey: '',                    // TODO: 填入 LeanCloud AppKey
+    serverURL: '',                 // TODO: 填入 LeanCloud API 域名
+    className: 'LandMaterialStore',// 云端 Class 名称
+    objectId: 'shared_materials',  // 记录标识（slot 值，多人共用同一份）
+    pollMs: 20000                  // 云端模式下自动拉取他人改动的间隔（毫秒）
+  };
+
+  const STORAGE_KEY = 'land_material_check_v1';
+  const $ = sel => document.querySelector(sel);
+
+  /* ============================================================
+     二、全局状态
+     ============================================================ */
+  let db = { projects: [] };                 // 全部业务数据
+  const ui = {
+    view: 'list',
+    q: '',                                    // 列表页搜索词
+    sort: 'yearDesc',                          // 列表排序
+    pid: null,                                 // 当前项目 id
+    detailQ: '',                               // 详情页搜索词
+    plotSort: 'name',                          // 宗地排序
+    onlyMissing: false,                        // 仅看缺失项
+    expanded: {}                               // 宗地展开状态 { plotId: true }
+  };
+  let dialogResolve = null;                    // 当前弹窗的 resolve
+
+  /* ============================================================
+     三、工具函数
+     ============================================================ */
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  // 命中高亮：先转义再替换，保证安全
+  function hl(text, q) {
+    const safe = esc(text);
+    if (!q) return safe;
+    const eq = esc(q);
+    if (!eq) return safe;
+    const re = new RegExp(eq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    return safe.replace(re, m => '<mark>' + m + '</mark>');
+  }
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  function today() {
+    const d = new Date();
+    const p = n => (n < 10 ? '0' + n : '' + n);
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+  }
+
+  /* ============================================================
+     四、数据模型与本地存储
+     ============================================================ */
+  function blankMaterials(defs) {
+    return defs.map(() => ({ checked: false, note: '' }));
+  }
+  // 归一化材料数组（按固定顺序、按索引对齐，保证任何来源的数据都能用）
+  function normMaterials(arr, defs) {
+    return defs.map((d, i) => {
+      const src = Array.isArray(arr) ? arr[i] : null;
+      return {
+        checked: !!(src && src.checked),
+        note: src && typeof src.note === 'string' ? src.note : ''
+      };
+    });
+  }
+  function normPlot(raw) {
+    return {
+      id: raw && raw.id ? String(raw.id) : uid(),
+      name: raw && raw.name ? String(raw.name) : '地块',
+      materials: normMaterials(raw && raw.materials, PLOT_MATERIALS)
+    };
+  }
+  function normProject(raw) {
+    const year = Number(raw && raw.year) || new Date().getFullYear();
+    const issue = Number(raw && raw.issue) || 1;
+    return {
+      id: raw && raw.id ? String(raw.id) : uid(),
+      year: year,
+      issue: issue,
+      name: raw && raw.name ? String(raw.name) : (year + '年第' + issue + '期'),
+      projectMaterials: normMaterials(raw && raw.projectMaterials, PROJECT_MATERIALS),
+      plots: Array.isArray(raw && raw.plots) ? raw.plots.map(normPlot) : []
+    };
+  }
+  function createPlot(name, fillAll) {
+    return {
+      id: uid(),
+      name: name,
+      materials: PLOT_MATERIALS.map(() => ({ checked: !!fillAll, note: '' }))
+    };
+  }
+  function createProject(year, issue, plotCount, fillAll) {
+    const p = {
+      id: uid(),
+      year: year,
+      issue: issue,
+      name: year + '年第' + issue + '期',
+      projectMaterials: PROJECT_MATERIALS.map(() => ({ checked: !!fillAll, note: '' })),
+      plots: []
+    };
+    for (let i = 1; i <= plotCount; i++) p.plots.push(createPlot('地块' + i, fillAll));
+    return p;
+  }
+
+  /* ============================================================
+     四·二、存储层：cloud（LeanCloud）+ local（localStorage 兜底）
+     ------------------------------------------------------------
+     对外只暴露 loadLocal / cacheLocal / save / initStore：
+       save()  每次业务改动都会调用 —— 先写本地缓存，云端模式下再防抖上传
+       云端失败时保留本地数据，并在界面上标记为“云端异常”
+     ============================================================ */
+  let storeMode = 'local';        // local | cloud | cloud-error
+  let cloudObjectId = '';         // 云端记录 objectId（首次为空，创建后回填）
+  let cloudUpdatedAt = 0;         // 云端最后一次已知更新时间
+  let cloudTimer = null;          // 防抖上传定时器
+  let localDirty = false;         // 本地有尚未同步到云端的改动
+
+  function cloudEnabled() {
+    return !!(CLOUD_CONFIG.appId && CLOUD_CONFIG.appKey && CLOUD_CONFIG.serverURL);
+  }
+  function cloudClassUrl() {
+    return CLOUD_CONFIG.serverURL.replace(/\/+$/, '') + '/1.1/classes/' + CLOUD_CONFIG.className;
+  }
+  function cloudHeaders() {
+    return {
+      'X-LC-Id': CLOUD_CONFIG.appId,
+      'X-LC-Key': CLOUD_CONFIG.appKey,
+      'Content-Type': 'application/json'
+    };
+  }
+  // 打包 / 解包（云端存整份 JSON，兼容本地缓存格式）
+  function packData() {
+    return { version: 1, savedAt: Date.now(), projects: db.projects };
+  }
+  function unpackProjects(payload) {
+    let obj = payload;
+    if (typeof obj === 'string') {
+      try { obj = JSON.parse(obj); } catch (e) { return null; }
+    }
+    if (!obj || !Array.isArray(obj.projects)) return null;
+    return obj.projects;
+  }
+
+  // 读取云端记录（按 slot 字段查找，取最新一条）
+  async function cloudRead() {
+    const query = '?where=' + encodeURIComponent(JSON.stringify({ slot: CLOUD_CONFIG.objectId })) + '&order=-updatedAt&limit=1';
+    const res = await fetch(cloudClassUrl() + query, { headers: cloudHeaders(), cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const body = await res.json();
+    const first = (body && body.results && body.results[0]) || null;
+    if (!first) return { exists: false, projects: null, updatedAt: 0, objectId: '' };
+    return {
+      exists: true,
+      projects: unpackProjects(first.payload),
+      updatedAt: Date.parse(first.updatedAt) || 0,
+      objectId: first.objectId || ''
+    };
+  }
+  // 写入云端记录（没有则创建，有则更新）
+  async function cloudWrite() {
+    const url = cloudObjectId ? cloudClassUrl() + '/' + cloudObjectId : cloudClassUrl();
+    const body = JSON.stringify({
+      slot: CLOUD_CONFIG.objectId,
+      payload: JSON.stringify(packData()),
+      // 开发版默认无权限，这里显式放开读写，供多人共用
+      ACL: { '*': { read: true, write: true } }
+    });
+    const res = await fetch(url, {
+      method: cloudObjectId ? 'PUT' : 'POST',
+      headers: cloudHeaders(),
+      body: body
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const obj = await res.json();
+    if (obj && obj.objectId) cloudObjectId = obj.objectId;
+    cloudUpdatedAt = Date.parse(obj && obj.updatedAt) || Date.now();
+  }
+
+  // ---- 本地缓存 ----
+  function cacheLocal() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, projects: db.projects }));
+    } catch (e) {
+      toast('本地缓存写入失败：' + e.message);
+    }
+  }
+  function loadLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const list = unpackProjects(raw);
+      db.projects = list ? list.map(normProject) : [];
+    } catch (e) {
+      console.warn('本地数据读取失败：', e);
+      db.projects = [];
+    }
+  }
+
+  // ---- 统一保存入口（所有 CRUD 都在改动后调用） ----
+  function save() {
+    cacheLocal();
+    localDirty = true;
+    if (!cloudEnabled()) return;
+    clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(syncToCloud, 700);
+  }
+  async function syncToCloud() {
+    if (!cloudEnabled()) return;
+    try {
+      await cloudWrite();
+      localDirty = false;
+      if (storeMode !== 'cloud') setModeUI('cloud');
+    } catch (e) {
+      setModeUI('cloud-error');
+      toast('云端同步失败，已保存到本地：' + e.message);
+    }
+  }
+
+  // ---- 初始化：有配置读云端，无配置读本地 ----
+  async function initStore() {
+    if (!cloudEnabled()) {
+      loadLocal();
+      setModeUI('local');
+      return;
+    }
+    setModeUI('cloud');
+    try {
+      const r = await cloudRead();
+      if (r.exists && r.projects) {
+        db.projects = r.projects.map(normProject);
+        cloudObjectId = r.objectId;
+        cloudUpdatedAt = r.updatedAt;
+        cacheLocal();
+      } else {
+        // 云端还没有记录：用本机已有数据初始化，避免升级后数据丢失
+        loadLocal();
+        await cloudWrite();
+      }
+    } catch (e) {
+      loadLocal();
+      setModeUI('cloud-error');
+      toast('云端读取失败，暂用本地数据：' + e.message);
+    }
+  }
+
+  // ---- 云端模式下定时拉取他人改动（本地有未同步改动时跳过） ----
+  async function pollCloud() {
+    if (!cloudEnabled() || dialogResolve || localDirty || document.hidden) return;
+    try {
+      const r = await cloudRead();
+      if (!r.exists || !r.projects || !r.updatedAt || r.updatedAt <= cloudUpdatedAt) return;
+      cloudUpdatedAt = r.updatedAt;
+      if (r.objectId) cloudObjectId = r.objectId;
+      db.projects = r.projects.map(normProject);
+      cacheLocal();
+      if (ui.view === 'detail') {
+        if (!currentProject()) backToList();
+        else { renderDetailBody(); updateProgressUI(); }
+      } else {
+        renderList();
+      }
+      toast('已同步其他人的最新修改');
+    } catch (e) {
+      // 轮询失败静默处理，不打扰用户
+    }
+  }
+
+  // ---- 模式提示 ----
+  function setModeUI(mode) {
+    storeMode = mode;
+    const text = mode === 'cloud' ? '云端模式' : (mode === 'cloud-error' ? '云端异常' : '本地模式');
+    const tip = mode === 'cloud'
+      ? '数据保存在 LeanCloud，多人共用同一份'
+      : (mode === 'cloud-error' ? '云端暂不可用，数据保存在本机浏览器' : '数据只保存在本机浏览器');
+    document.querySelectorAll('.mode-chip').forEach(function (el) {
+      el.dataset.mode = mode;
+      el.textContent = text;
+      el.title = tip;
+    });
+  }
+  function modeInfo() {
+    const lines = [];
+    if (storeMode === 'cloud') {
+      lines.push('当前为云端模式：数据通过 LeanCloud 保存，多人打开同一网址共用同一份数据。');
+    } else if (storeMode === 'cloud-error') {
+      lines.push('当前云端连接异常：数据暂存于本机浏览器，网络恢复后继续操作会再次尝试同步。');
+    } else {
+      lines.push('当前为本地模式：数据只保存在本机浏览器（localStorage），换设备或清理缓存会丢失。');
+    }
+    lines.push('');
+    if (cloudEnabled()) {
+      lines.push('已读取云端配置：' + CLOUD_CONFIG.serverURL);
+      lines.push('Class：' + CLOUD_CONFIG.className + ' · 记录：' + CLOUD_CONFIG.objectId);
+    } else {
+      lines.push('切换到云端：在 HTML 文件开头的 CLOUD_CONFIG 中填入 LeanCloud 的 appId、appKey、serverURL，重新发布页面即可。');
+    }
+    dialog('存储模式', '<p class="dlg-text">' + lines.map(function (t) { return esc(t); }).join('<br>') + '</p>', [
+      { text: '知道了', primary: true, value: true }
+    ]);
+  }
+
+  /* ============================================================
+     五、统计
+     ============================================================ */
+  // optional 项未勾选时不计入“应勾选”，勾选后才计入
+  function statsOf(materials, defs) {
+    let total = 0, checked = 0, missing = 0;
+    defs.forEach((d, i) => {
+      const m = materials[i] || { checked: false, note: '' };
+      if (d && d.optional && !m.checked) return;
+      total++;
+      if (m.checked) checked++; else missing++;
+    });
+    const pct = total ? Math.round(checked / total * 100) : 0;
+    return { total: total, checked: checked, missing: missing, pct: pct };
+  }
+  function plotStats(plot) { return statsOf(plot.materials, PLOT_MATERIALS); }
+  function projectStats(p) {
+    const base = statsOf(p.projectMaterials, PROJECT_MATERIALS);
+    let checked = base.checked, total = base.total, missing = base.missing;
+    p.plots.forEach(pl => {
+      const s = plotStats(pl);
+      checked += s.checked; total += s.total; missing += s.missing;
+    });
+    return { checked: checked, total: total, missing: missing, pct: total ? Math.round(checked / total * 100) : 0 };
+  }
+  function currentProject() {
+    return db.projects.find(x => x.id === ui.pid) || null;
+  }
+  function getPlot(p, plotId) {
+    return p.plots.find(x => x.id === plotId) || null;
+  }
+
+  /* ============================================================
+     六、弹窗（Promise 化）
+     ============================================================ */
+  function mkBtn(text, cls, onClick) {
+    const b = document.createElement('button');
+    b.className = 'btn ' + (cls || '');
+    b.textContent = text;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  /**
+   * 打开弹窗
+   * @param {string} title 标题
+   * @param {string} contentHTML 内容
+   * @param {Array} buttons [{text, primary, value}]，value 为函数时可读取弹窗内的输入
+   * @returns {Promise<any>} 取消返回 null
+   */
+  function dialog(title, contentHTML, buttons) {
+    return new Promise(resolve => {
+      const modal = $('#modal'), box = $('#modalBox');
+      box.innerHTML = '<div class="modal-head">' + esc(title) + '</div>' +
+        '<div class="modal-content">' + contentHTML + '</div>' +
+        '<div class="modal-actions"></div>';
+      const actions = box.querySelector('.modal-actions');
+      modal.classList.add('show');
+      dialogResolve = function (val) {
+        dialogResolve = null;
+        modal.classList.remove('show');
+        box.innerHTML = '';
+        resolve(val);
+      };
+      buttons.forEach(function (b) {
+        actions.appendChild(mkBtn(b.text, b.primary ? 'primary' : '', function () {
+          let v = typeof b.value === 'function' ? b.value(box) : b.value;
+          if (v === undefined) return;    // 校验未通过，弹窗保持打开
+          if (dialogResolve) dialogResolve(v);
+        }));
+      });
+    });
+  }
+  function confirmBox(text, okText) {
+    return dialog('请确认', '<p class="dlg-text">' + esc(text) + '</p>', [
+      { text: '取消', value: null },
+      { text: okText || '确定', primary: true, value: true }
+    ]);
+  }
+  function promptBox(title, value, placeholder) {
+    return dialog(title,
+      '<input id="d-name" class="input" style="width:100%" type="text" value="' + esc(value) + '" placeholder="' + esc(placeholder || '') + '">',
+      [
+        { text: '取消', value: null },
+        {
+          text: '确定', primary: true, value: function (box) {
+            const v = box.querySelector('#d-name').value.trim();
+            if (!v) { toast('请输入名称'); return undefined; }
+            return v;
+          }
+        }
+      ]);
+  }
+  // 点击遮罩或按 Esc 关闭弹窗
+  $('#modal').addEventListener('click', function (e) {
+    if (e.target === $('#modal') && dialogResolve) dialogResolve(null);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && dialogResolve) dialogResolve(null);
+  });
+
+  /* ============================================================
+     七、项目列表页
+     ============================================================ */
+  function projectHits(p, q) {
+    const hits = [];
+    p.plots.forEach(function (pl) {
+      if (pl.name.indexOf(q) >= 0) hits.push(pl.name + '（宗地名）');
+      pl.materials.forEach(function (m, i) {
+        if (m.note && m.note.indexOf(q) >= 0) hits.push(pl.name + '·' + PLOT_MATERIALS[i].name + '：' + m.note);
+      });
+    });
+    p.projectMaterials.forEach(function (m, i) {
+      if (m.note && m.note.indexOf(q) >= 0) hits.push('项目级·' + PROJECT_MATERIALS[i] + '：' + m.note);
+    });
+    return hits;
+  }
+  function projectMatches(p, q) {
+    if (p.name.indexOf(q) >= 0) return true;
+    if (String(p.year).indexOf(q) >= 0) return true;
+    return projectHits(p, q).length > 0;
+  }
+  function cardHTML(p, q) {
+    const st = projectStats(p);
+    const hits = q ? projectHits(p, q) : [];
+    let hitsHTML = '';
+    if (hits.length) {
+      hitsHTML = '<div class="hits">' + hits.slice(0, 3).map(function (h) {
+        return '<div class="hit">· ' + hl(h, q) + '</div>';
+      }).join('') + (hits.length > 3 ? '<div class="hit">等 ' + hits.length + ' 条命中</div>' : '') + '</div>';
+    }
+    return '<div class="card" data-id="' + p.id + '">' +
+      '<div class="card-head">' +
+      '<div class="card-title">' + hl(p.name, q) + '</div>' +
+      '<span class="badge ' + (st.missing ? 'red' : 'green') + '">' + (st.missing ? '缺 ' + st.missing : '已完整') + '</span>' +
+      '</div>' +
+      '<div class="card-meta">宗地 ' + p.plots.length + ' 宗 · 已核对 ' + st.checked + '/' + st.total + '</div>' +
+      '<div class="bar' + (st.total && !st.missing ? ' done' : '') + '"><i style="width:' + st.pct + '%"></i></div>' +
+      hitsHTML +
+      '<div class="card-ops">' +
+      '<button class="btn sm" data-act="copy">复制</button>' +
+      '<button class="btn sm danger" data-act="del">删除</button>' +
+      '</div>' +
+      '</div>';
+  }
+  function renderList() {
+    const q = ui.q.trim();
+    const totalPlots = db.projects.reduce((s, p) => s + p.plots.length, 0);
+    $('#listSummary').textContent = '共 ' + db.projects.length + ' 个项目 · ' + totalPlots + ' 宗地';
+
+    let list = db.projects.filter(p => !q || projectMatches(p, q));
+    if (ui.sort === 'yearDesc') {
+      list.sort((a, b) => (b.year - a.year) || (b.issue - a.issue));
+    } else {
+      list.sort((a, b) => projectStats(b).missing - projectStats(a).missing);
+    }
+    const body = $('#listBody');
+    if (!db.projects.length) {
+      body.innerHTML = '<div class="empty-state">还没有项目<br>点击「+ 新建项目」或「批量生成」开始<br>' +
+        '<button class="btn primary" data-act="new">+ 新建项目</button></div>';
+      return;
+    }
+    if (!list.length) {
+      body.innerHTML = '<div class="empty-state">没有匹配的项目</div>';
+      return;
+    }
+    body.innerHTML = list.map(p => cardHTML(p, q)).join('');
+  }
+
+  /* ============================================================
+     八、详情页渲染
+     ============================================================ */
+  function rowHTML(o) {
+    const checked = !!o.m.checked;
+    const cls = 'row' + (checked ? ' checked' : '') + ((o.optional && !checked) ? ' optional' : '');
+    const dataPlot = o.plotId ? ' data-plot="' + o.plotId + '"' : '';
+    return '<div class="' + cls + '" data-kind="' + o.kind + '" data-idx="' + o.idx + '"' +
+      (o.optional ? ' data-optional="1"' : '') + dataPlot + '>' +
+      '<input type="checkbox"' + (checked ? ' checked' : '') + ' aria-label="' + esc(o.name) + '">' +
+      '<div class="row-main">' +
+      '<div class="row-name">' + hl(o.name, o.q) + '</div>' +
+      (o.m.note ? '<div class="row-note">' + hl(o.m.note, o.q) + '</div>' : '') +
+      '</div>' +
+      '<button class="note-btn' + (o.m.note ? ' has-note' : '') + '" data-act="note" data-kind="' + o.kind +
+      '" data-idx="' + o.idx + '"' + dataPlot + ' aria-label="备注">✎</button>' +
+      '</div>';
+  }
+
+  function renderProjectMaterials(p, q) {
+    const st = statsOf(p.projectMaterials, PROJECT_MATERIALS);
+    let rows = '';
+    PROJECT_MATERIALS.forEach(function (name, i) {
+      const m = p.projectMaterials[i];
+      if (q && name.indexOf(q) < 0 && !(m.note && m.note.indexOf(q) >= 0)) return;
+      if (ui.onlyMissing && m.checked) return;
+      rows += rowHTML({ kind: 'p', idx: i, name: name, m: m, q: q });
+    });
+    return '<section class="mat-card">' +
+      '<div class="mat-head"><span>项目级材料</span><span class="mat-count" data-pcount>' + st.checked + '/' + st.total + '</span></div>' +
+      '<div class="rows">' + (rows || '<div class="empty-line">无符合条件的材料</div>') + '</div>' +
+      '</section>';
+  }
+
+  function renderPlot(p, plot, q) {
+    const st = plotStats(plot);
+    const all = PLOT_MATERIALS.map(function (d, i) { return { d: d, i: i, m: plot.materials[i] }; });
+    let items = all;
+    let forceOpen = false;
+
+    if (q) {
+      const nameHit = plot.name.indexOf(q) >= 0;
+      const matched = all.filter(function (it) {
+        return it.d.name.indexOf(q) >= 0 || (it.m.note && it.m.note.indexOf(q) >= 0);
+      });
+      if (!nameHit && !matched.length) return '';   // 该宗地无命中，整条隐藏
+      if (matched.length) items = matched;
+      forceOpen = true;
+    }
+    if (ui.onlyMissing) {
+      items = items.filter(function (it) { return !it.m.checked; });
+    }
+    const open = forceOpen || !!ui.expanded[plot.id];
+    let body = '';
+    if (open) {
+      const rows = items.map(function (it) {
+        return rowHTML({
+          kind: 'm', idx: it.i, name: it.d.name, m: it.m,
+          q: q, plotId: plot.id, optional: it.d.optional
+        });
+      }).join('');
+      body = '<div class="rows">' + (rows || '<div class="empty-line">无符合条件的材料</div>') + '</div>' +
+        '<div class="plot-ops">' +
+        '<button class="btn sm" data-act="rename">改名</button>' +
+        '<button class="btn sm" data-act="dup">复制为新宗地</button>' +
+        '<button class="btn sm danger" data-act="del">删除</button>' +
+        '</div>';
+    }
+    return '<section class="plot' + (open ? ' open' : '') + '" data-id="' + plot.id + '">' +
+      '<div class="plot-head" data-act="toggle">' +
+      '<span class="plot-arrow">▶</span>' +
+      '<div class="plot-title">' +
+      '<div class="plot-name">' + hl(plot.name, q) + '</div>' +
+      '<div class="plot-meta" data-meta="' + plot.id + '">' + plotMetaText(st) + '</div>' +
+      '</div>' +
+      '<span class="badge ' + (st.missing ? 'red' : 'green') + '">' + (st.missing ? '缺 ' + st.missing : '齐全') + '</span>' +
+      '</div>' + body + '</section>';
+  }
+  function plotMetaText(st) {
+    return '已核对 ' + st.checked + '/' + st.total + ' · 缺失 ' + st.missing;
+  }
+
+  function sortedPlots(p) {
+    const list = p.plots.slice();
+    if (ui.plotSort === 'missing') {
+      list.sort(function (a, b) { return plotStats(b).missing - plotStats(a).missing; });
+    } else {
+      list.sort(function (a, b) { return a.name.localeCompare(b.name, 'zh-CN', { numeric: true }); });
+    }
+    return list;
+  }
+
+  function renderDetailBody() {
+    const p = currentProject();
+    if (!p) return;
+    const q = ui.detailQ.trim();
+    const parts = [renderProjectMaterials(p, q)];
+    const plots = sortedPlots(p);
+    if (!plots.length) {
+      parts.push('<div class="empty-state">暂无宗地<br>点击底部「＋ 宗地」添加</div>');
+    } else {
+      let any = false;
+      plots.forEach(function (plot) {
+        const html = renderPlot(p, plot, q);
+        if (html) { parts.push(html); any = true; }
+      });
+      if (!any) parts.push('<div class="empty-state">没有匹配的宗地或材料</div>');
+    }
+    $('#detailBody').innerHTML = parts.join('');
+  }
+
+  // 仅刷新进度数字（不重建 DOM，避免勾选时闪烁）
+  function updateProgressUI() {
+    const p = currentProject();
+    if (!p) return;
+    const st = projectStats(p);
+    $('#projProgressText').textContent = '已核对 ' + st.checked + '/' + st.total;
+    const badge = $('#projMissing');
+    badge.textContent = st.missing ? '缺 ' + st.missing : '已完整';
+    badge.className = 'badge ' + (st.missing ? 'red' : 'green');
+    const bar = $('#projBar');
+    bar.style.width = st.pct + '%';
+    bar.parentNode.classList.toggle('done', st.total > 0 && st.missing === 0);
+    const pc = document.querySelector('[data-pcount]');
+    if (pc) {
+      const ps = statsOf(p.projectMaterials, PROJECT_MATERIALS);
+      pc.textContent = ps.checked + '/' + ps.total;
+    }
+    p.plots.forEach(function (plot) {
+      const el = document.querySelector('[data-meta="' + plot.id + '"]');
+      if (el) el.textContent = plotMetaText(plotStats(plot));
+    });
+  }
+
+  /* ============================================================
+     九、页面切换
+     ============================================================ */
+  function switchView(name) {
+    ui.view = name;
+    $('#viewList').classList.toggle('active', name === 'list');
+    $('#viewDetail').classList.toggle('active', name === 'detail');
+  }
+  function openDetail(pid) {
+    ui.pid = pid;
+    ui.detailQ = '';
+    ui.onlyMissing = false;
+    ui.expanded = {};
+    $('#detailSearch').value = '';
+    $('#btnOnlyMissing').classList.remove('active');
+    const p = currentProject();
+    if (!p) return;
+    $('#projNameInput').value = p.name;
+    switchView('detail');
+    renderDetailBody();
+    updateProgressUI();
+    window.scrollTo(0, 0);
+  }
+  function backToList() {
+    switchView('list');
+    ui.pid = null;
+    renderList();
+    window.scrollTo(0, 0);
+  }
+
+  /* ============================================================
+     十、材料勾选 / 备注
+     ============================================================ */
+  function handleToggle(cb) {
+    const row = cb.closest('.row');
+    if (!row) return;
+    const p = currentProject();
+    if (!p) return;
+    const idx = Number(row.dataset.idx);
+    let target = null;
+    if (row.dataset.kind === 'p') {
+      target = p.projectMaterials[idx];
+    } else {
+      const plot = getPlot(p, row.dataset.plot);
+      if (plot) target = plot.materials[idx];
+    }
+    if (!target) return;
+    target.checked = cb.checked;
+    save();
+    if (ui.onlyMissing) { renderDetailBody(); updateProgressUI(); return; }
+    row.classList.toggle('checked', cb.checked);
+    if (row.dataset.optional === '1') row.classList.toggle('optional', !cb.checked);
+    updateProgressUI();
+  }
+
+  async function onNoteClick(el) {
+    const p = currentProject();
+    if (!p) return;
+    const kind = el.dataset.kind;
+    const idx = Number(el.dataset.idx);
+    let target = null, title = '';
+    if (kind === 'p') {
+      target = p.projectMaterials[idx];
+      title = '备注 · ' + PROJECT_MATERIALS[idx];
+    } else {
+      const plot = getPlot(p, el.dataset.plot);
+      if (!plot) return;
+      target = plot.materials[idx];
+      title = '备注 · ' + plot.name + ' · ' + PLOT_MATERIALS[idx].name;
+    }
+    if (!target) return;
+    const val = await dialog(title,
+      '<textarea id="d-note" class="textarea" rows="3" placeholder="例如：待补、需补签章">' + esc(target.note) + '</textarea>' +
+      '<p class="hint">备注会以橙色显示在材料下方，并参与搜索。</p>',
+      [
+        { text: '取消', value: null },
+        { text: '清除', value: '' },
+        { text: '保存', primary: true, value: function (box) { return box.querySelector('#d-note').value.trim(); } }
+      ]);
+    if (val === null || val === undefined) return;
+    target.note = val;
+    save();
+    renderDetailBody();
+    toast(val ? '备注已保存' : '备注已清除');
+  }
+
+  /* ============================================================
+     十一、项目 / 宗地的增删改复制
+     ============================================================ */
+  async function newProjectFlow() {
+    const now = new Date();
+    const val = await dialog('新建项目',
+      '<div class="field"><label>年份</label><input id="n-year" class="input" type="number" inputmode="numeric" value="' + now.getFullYear() + '"></div>' +
+      '<div class="field"><label>期数</label><input id="n-issue" class="input" type="number" inputmode="numeric" min="1" value="1"></div>' +
+      '<div class="field"><label>宗地数量</label><input id="n-count" class="input" type="number" inputmode="numeric" min="1" value="1"></div>' +
+      '<p class="hint">生成后可在项目内继续添加、改名宗地。</p>',
+      [
+        { text: '取消', value: null },
+        {
+          text: '创建', primary: true, value: function (box) {
+            const y = parseInt(box.querySelector('#n-year').value, 10);
+            const i = parseInt(box.querySelector('#n-issue').value, 10);
+            const c = parseInt(box.querySelector('#n-count').value, 10);
+            if (!y || y < 1990 || y > 2200) { toast('请输入正确的年份'); return undefined; }
+            if (!i || i < 1) { toast('请输入正确的期数'); return undefined; }
+            if (!c || c < 1 || c > 200) { toast('宗地数量需在 1-200 之间'); return undefined; }
+            return { year: y, issue: i, count: c };
+          }
+        }
+      ]);
+    if (!val) return;
+    const p = createProject(val.year, val.issue, val.count, false);
+    db.projects.push(p);
+    save();
+    renderList();
+    openDetail(p.id);
+    toast('项目已创建');
+  }
+
+  async function batchFlow() {
+    const now = new Date();
+    const val = await dialog('批量生成项目',
+      '<div class="field"><label>起始年份</label><input id="b-sy" class="input" type="number" inputmode="numeric" value="' + now.getFullYear() + '"></div>' +
+      '<div class="field"><label>起始期数</label><input id="b-si" class="input" type="number" inputmode="numeric" min="1" value="1"></div>' +
+      '<div class="field"><label>结束年份</label><input id="b-ey" class="input" type="number" inputmode="numeric" value="' + now.getFullYear() + '"></div>' +
+      '<div class="field"><label>结束期数</label><input id="b-ei" class="input" type="number" inputmode="numeric" min="1" value="6"></div>' +
+      '<div class="field"><label>每年期数</label><input id="b-py" class="input" type="number" inputmode="numeric" min="1" value="12"></div>' +
+      '<div class="field"><label>每期宗地数</label><input id="b-cnt" class="input" type="number" inputmode="numeric" min="1" value="3"></div>' +
+      '<div class="field"><label>生成方式</label><select id="b-mode" class="input select">' +
+      '<option value="blank">空白模板（全部未勾选）</option>' +
+      '<option value="full">统一填写（全部勾选）</option>' +
+      '</select></div>' +
+      '<p class="hint">期数不设上限：起始年从起始期数开始，中间年份按「每年期数」逐期生成，结束年生成到结束期数；已存在的年份期数自动跳过。</p>',
+      [
+        { text: '取消', value: null },
+        {
+          text: '开始生成', primary: true, value: function (box) {
+            const sy = parseInt(box.querySelector('#b-sy').value, 10);
+            const si = parseInt(box.querySelector('#b-si').value, 10);
+            const ey = parseInt(box.querySelector('#b-ey').value, 10);
+            const ei = parseInt(box.querySelector('#b-ei').value, 10);
+            const py = parseInt(box.querySelector('#b-py').value, 10);
+            const cnt = parseInt(box.querySelector('#b-cnt').value, 10);
+            const mode = box.querySelector('#b-mode').value;
+            if (!sy || !ey || sy < 1990 || ey > 2200) { toast('请输入正确的年份'); return undefined; }
+            if (!si || si < 1) { toast('起始期数需大于 0'); return undefined; }
+            if (!ei || ei < 1) { toast('结束期数需大于 0'); return undefined; }
+            if (!py || py < 1) { toast('每年期数需大于 0'); return undefined; }
+            if (ey < sy || (ey === sy && ei < si)) { toast('结束期不能早于起始期'); return undefined; }
+            if (!cnt || cnt < 1 || cnt > 100) { toast('每期宗地数量需在 1-100 之间'); return undefined; }
+            return { sy: sy, si: si, ey: ey, ei: ei, py: py, cnt: cnt, fillAll: mode === 'full' };
+          }
+        }
+      ]);
+    if (!val) return;
+
+    // 先算出将覆盖的期数，数据量很大时二次确认
+    const periods = [];
+    for (let y = val.sy; y <= val.ey; y++) {
+      const from = (y === val.sy) ? val.si : 1;
+      const to = (y === val.ey) ? val.ei : Math.max(val.py, from);
+      for (let i = from; i <= to; i++) periods.push({ year: y, issue: i });
+    }
+    if (!periods.length) { toast('期数范围为空'); return; }
+    if (periods.length > 300) {
+      const ok = await confirmBox('本次将覆盖 ' + periods.length + ' 期项目，数据量较大，确定继续？', '继续生成');
+      if (!ok) return;
+    }
+
+    let created = 0, skipped = 0;
+    periods.forEach(function (item) {
+      const exists = db.projects.some(p => p.year === item.year && p.issue === item.issue);
+      if (exists) {
+        skipped++;
+      } else {
+        db.projects.push(createProject(item.year, item.issue, val.cnt, val.fillAll));
+        created++;
+      }
+    });
+    save();
+    renderList();
+    toast('已生成 ' + created + ' 个项目' + (skipped ? '，跳过 ' + skipped + ' 个已存在的期数' : ''));
+  }
+
+  async function deleteProjectFlow(p) {
+    const ok = await confirmBox('确定删除「' + p.name + '」及其 ' + p.plots.length + ' 宗地资料？删除后不可恢复。', '删除');
+    if (!ok) return;
+    db.projects = db.projects.filter(x => x.id !== p.id);
+    if (ui.pid === p.id) { backToList(); } else { renderList(); }
+    save();
+    toast('项目已删除');
+  }
+  function duplicateProject(p) {
+    const copy = JSON.parse(JSON.stringify(p));
+    copy.id = uid();
+    copy.name = p.name + '（副本）';
+    copy.plots = copy.plots.map(function (pl) { pl.id = uid(); return pl; });
+    copy.projectMaterials = normMaterials(copy.projectMaterials, PROJECT_MATERIALS);
+    const idx = db.projects.findIndex(x => x.id === p.id);
+    db.projects.splice(idx + 1, 0, copy);
+    save();
+    renderList();
+    toast('已复制项目');
+  }
+
+  async function addPlotFlow() {
+    const p = currentProject();
+    if (!p) return;
+    const plot = createPlot('地块' + (p.plots.length + 1), false);
+    p.plots.push(plot);
+    ui.expanded[plot.id] = true;
+    save();
+    renderDetailBody();
+    updateProgressUI();
+    toast('已添加宗地');
+  }
+  async function renamePlotFlow(plot) {
+    const v = await promptBox('宗地名称', plot.name, '如：地块1 / 2024-03号地块');
+    if (!v) return;
+    plot.name = v;
+    save();
+    renderDetailBody();
+    toast('宗地已改名');
+  }
+  function duplicatePlotFlow(plot) {
+    const p = currentProject();
+    if (!p) return;
+    const copy = JSON.parse(JSON.stringify(plot));
+    copy.id = uid();
+    copy.name = plot.name + '（副本）';
+    copy.materials = normMaterials(copy.materials, PLOT_MATERIALS);
+    const idx = p.plots.findIndex(x => x.id === plot.id);
+    p.plots.splice(idx + 1, 0, copy);
+    ui.expanded[copy.id] = true;
+    save();
+    renderDetailBody();
+    updateProgressUI();
+    toast('已复制宗地（含勾选与备注）');
+  }
+  async function deletePlotFlow(p, plot) {
+    const ok = await confirmBox('确定删除宗地「' + plot.name + '」？删除后不可恢复。', '删除');
+    if (!ok) return;
+    p.plots = p.plots.filter(x => x.id !== plot.id);
+    save();
+    renderDetailBody();
+    updateProgressUI();
+    toast('宗地已删除');
+  }
+
+  async function checkAllFlow(checked) {
+    const p = currentProject();
+    if (!p) return;
+    if (!checked) {
+      const ok = await confirmBox('确定清空本项目全部材料的勾选状态？（备注会保留）', '清空');
+      if (!ok) return;
+    }
+    p.projectMaterials.forEach(m => { m.checked = checked; });
+    p.plots.forEach(pl => pl.materials.forEach(m => { m.checked = checked; }));
+    if (checked && ui.onlyMissing) {
+      ui.onlyMissing = false;
+      $('#btnOnlyMissing').classList.remove('active');
+    }
+    save();
+    renderDetailBody();
+    updateProgressUI();
+    toast(checked ? '已全部勾选' : '已全部清空');
+  }
+
+  /* ============================================================
+     十二、导入 / 导出
+     ============================================================ */
+  function download(filename, content, type) {
+    const blob = new Blob([content], { type: type || 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  // 序列化（带材料名称，便于人工查看）
+  function serializeProject(p) {
+    return {
+      id: p.id, year: p.year, issue: p.issue, name: p.name,
+      projectMaterials: p.projectMaterials.map(function (m, i) {
+        return { name: PROJECT_MATERIALS[i], checked: !!m.checked, note: m.note || '' };
+      }),
+      plots: p.plots.map(function (pl) {
+        return {
+          id: pl.id, name: pl.name,
+          materials: pl.materials.map(function (m, i) {
+            return {
+              name: PLOT_MATERIALS[i].name,
+              optional: !!PLOT_MATERIALS[i].optional,
+              checked: !!m.checked,
+              note: m.note || ''
+            };
+          })
+        };
+      })
+    };
+  }
+  function exportProject(p) {
+    const data = { version: 1, exportedAt: new Date().toISOString(), projects: [serializeProject(p)] };
+    download('材料核对_' + p.year + '年第' + p.issue + '期.json', JSON.stringify(data, null, 2));
+    toast('已导出 JSON');
+  }
+  function exportAll() {
+    if (!db.projects.length) { toast('暂无数据可导出'); return; }
+    const data = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      projects: db.projects.map(serializeProject)
+    };
+    download('材料核对_全部项目_' + today() + '.json', JSON.stringify(data, null, 2));
+    toast('已导出 ' + db.projects.length + ' 个项目');
+  }
+  function missingText(p) {
+    const lines = [];
+    lines.push('【' + p.name + '】材料缺失清单');
+    lines.push('导出时间：' + new Date().toLocaleString('zh-CN'));
+    lines.push('');
+    const pm = p.projectMaterials.map((m, i) => ({ name: PROJECT_MATERIALS[i], m: m })).filter(x => !x.m.checked);
+    lines.push('◆ 项目级材料');
+    if (pm.length) {
+      pm.forEach(x => lines.push('  - ' + x.name + (x.m.note ? '（备注：' + x.m.note + '）' : '')));
+    } else {
+      lines.push('  - 无');
+    }
+    p.plots.forEach(function (pl) {
+      const miss = PLOT_MATERIALS.map((d, i) => ({ d: d, m: pl.materials[i] }))
+        .filter(x => !(x.d.optional && !x.m.checked) && !x.m.checked);
+      lines.push('');
+      lines.push('◆ ' + pl.name);
+      if (miss.length) {
+        miss.forEach(x => lines.push('  - ' + x.d.name + (x.m.note ? '（备注：' + x.m.note + '）' : '')));
+      } else {
+        lines.push('  - 无');
+      }
+    });
+    return lines.join('\n');
+  }
+  function exportMissing(p) {
+    download('缺失清单_' + p.year + '年第' + p.issue + '期.txt', missingText(p), 'text/plain;charset=utf-8');
+    toast('已导出缺失清单');
+  }
+
+  async function importFlow(file) {
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch (e) {
+      toast('JSON 解析失败，请检查文件');
+      return;
+    }
+    let arr = null;
+    if (Array.isArray(data)) arr = data;
+    else if (data && Array.isArray(data.projects)) arr = data.projects;
+    else if (data && (data.year !== undefined || data.name !== undefined)) arr = [data];
+    if (!arr || !arr.length) { toast('未识别到项目数据'); return; }
+
+    const projects = arr.map(normProject);
+    const mode = await dialog('导入 JSON',
+      '<p class="dlg-text">文件包含 <b>' + projects.length + '</b> 个项目。请选择导入方式：</p>' +
+      '<p class="hint">合并：同一项目（id 相同）以导入数据为准，其余新增。<br>覆盖：清空当前全部数据后再导入。</p>',
+      [
+        { text: '取消', value: null },
+        { text: '合并', value: 'merge' },
+        { text: '覆盖', value: 'overwrite', primary: true }
+      ]);
+    if (!mode) return;
+
+    const ok = await confirmBox(mode === 'overwrite'
+      ? '将清空当前 ' + db.projects.length + ' 个项目，并导入 ' + projects.length + ' 个项目，确定继续？'
+      : '将以导入数据合并 ' + projects.length + ' 个项目，确定继续？', '确定导入');
+    if (!ok) return;
+
+    if (mode === 'overwrite') {
+      db.projects = projects;
+    } else {
+      projects.forEach(function (np) {
+        const i = db.projects.findIndex(x => x.id === np.id);
+        if (i >= 0) db.projects[i] = np; else db.projects.push(np);
+      });
+    }
+    save();
+    renderList();
+    toast('已导入 ' + projects.length + ' 个项目');
+  }
+
+  /* ============================================================
+     十三、事件绑定
+     ============================================================ */
+  // ---- 列表页 ----
+  $('#globalSearch').addEventListener('input', function (e) {
+    ui.q = e.target.value;
+    renderList();
+  });
+  $('#sortSelect').addEventListener('change', function (e) {
+    ui.sort = e.target.value;
+    renderList();
+  });
+  $('#btnNew').addEventListener('click', newProjectFlow);
+  $('#btnBatch').addEventListener('click', batchFlow);
+  $('#btnExportAll').addEventListener('click', exportAll);
+  $('#btnImport').addEventListener('click', () => $('#fileInput').click());
+  $('#fileInput').addEventListener('change', function (e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (file) importFlow(file);
+  });
+
+  $('#listBody').addEventListener('click', async function (e) {
+    const actEl = e.target.closest('[data-act]');
+    const card = e.target.closest('.card');
+    if (!card) {
+      if (actEl && actEl.dataset.act === 'new') newProjectFlow();
+      return;
+    }
+    const p = db.projects.find(x => x.id === card.dataset.id);
+    if (!p) return;
+    if (actEl) {
+      e.stopPropagation();
+      if (actEl.dataset.act === 'copy') duplicateProject(p);
+      else if (actEl.dataset.act === 'del') await deleteProjectFlow(p);
+      return;
+    }
+    openDetail(p.id);
+  });
+
+  // ---- 详情页 ----
+  $('#btnBack').addEventListener('click', backToList);
+  $('#projNameInput').addEventListener('input', function (e) {
+    const p = currentProject();
+    if (!p) return;
+    p.name = e.target.value;
+    save();
+  });
+  $('#projNameInput').addEventListener('blur', function (e) {
+    const p = currentProject();
+    if (!p) return;
+    if (!e.target.value.trim()) {
+      p.name = p.year + '年第' + p.issue + '期';
+      e.target.value = p.name;
+      save();
+    }
+  });
+  $('#btnExportOne').addEventListener('click', function () {
+    const p = currentProject();
+    if (p) exportProject(p);
+  });
+  $('#btnProjMenu').addEventListener('click', async function () {
+    const p = currentProject();
+    if (!p) return;
+    const v = await dialog('项目操作 · ' + p.name, '<p class="hint">请选择要执行的操作。</p>', [
+      { text: '取消', value: null },
+      { text: '复制项目', value: 'copy' },
+      { text: '缺失清单', value: 'missing' },
+      { text: '删除项目', value: 'delete' }
+    ]);
+    if (v === 'copy') {
+      duplicateProject(p);
+      backToList();
+    } else if (v === 'missing') {
+      exportMissing(p);
+    } else if (v === 'delete') {
+      await deleteProjectFlow(p);
+    }
+  });
+  $('#detailSearch').addEventListener('input', function (e) {
+    ui.detailQ = e.target.value;
+    renderDetailBody();
+  });
+  $('#plotSortSelect').addEventListener('change', function (e) {
+    ui.plotSort = e.target.value;
+    renderDetailBody();
+  });
+  $('#btnAddPlot').addEventListener('click', addPlotFlow);
+  $('#btnCheckAll').addEventListener('click', () => checkAllFlow(true));
+  $('#btnClearAll').addEventListener('click', () => checkAllFlow(false));
+  $('#btnOnlyMissing').addEventListener('click', function () {
+    ui.onlyMissing = !ui.onlyMissing;
+    this.classList.toggle('active', ui.onlyMissing);
+    renderDetailBody();
+  });
+
+  // 勾选状态变化
+  $('#detailBody').addEventListener('change', function (e) {
+    const cb = e.target;
+    if (cb && cb.type === 'checkbox') handleToggle(cb);
+  });
+  // 行点击 / 备注 / 宗地操作
+  $('#detailBody').addEventListener('click', function (e) {
+    const actEl = e.target.closest('[data-act]');
+    const p = currentProject();
+    if (!p) return;
+
+    if (actEl) {
+      const act = actEl.dataset.act;
+      if (act === 'note') {
+        e.stopPropagation();
+        onNoteClick(actEl);
+        return;
+      }
+      const plotEl = actEl.closest('.plot');
+      const plot = plotEl ? getPlot(p, plotEl.dataset.id) : null;
+      if (act === 'toggle' && plot) {
+        ui.expanded[plot.id] = !ui.expanded[plot.id];
+        renderDetailBody();
+      } else if (act === 'rename' && plot) {
+        renamePlotFlow(plot);
+      } else if (act === 'dup' && plot) {
+        duplicatePlotFlow(plot);
+      } else if (act === 'del' && plot) {
+        deletePlotFlow(p, plot);
+      }
+      return;
+    }
+    // 点击材料行（非复选框）切换勾选
+    const row = e.target.closest('.row');
+    if (row && e.target.tagName !== 'INPUT') {
+      const cb = row.querySelector('input[type=checkbox]');
+      if (cb) cb.click();
+    }
+  });
+
+  /* ============================================================
+     十四、启动
+     ============================================================ */
+  // 存储模式标识可点击查看说明
+  document.querySelectorAll('.mode-chip').forEach(function (el) {
+    el.addEventListener('click', modeInfo);
+  });
+
+  (async function bootstrap() {
+    await initStore();          // 有云端配置走云端，否则读本地
+    renderList();
+    if (cloudEnabled()) setInterval(pollCloud, CLOUD_CONFIG.pollMs);
+  })();
+})();
+</script>
+</body>
+</html>
